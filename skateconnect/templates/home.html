@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Поиск -->
+<div class="row mb-4">
+    <div class="col-12">
+        <form class="d-flex search-box" action="{% url 'search' %}" method="get">
+            <input class="form-control me-2" type="search" name="q" placeholder="Поиск парков, событий, постов..." value="{{ request.GET.q }}">
+            <button class="btn btn-outline-primary" type="submit">Найти</button>
+        </form>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3 text-center">
+        <div class="stat-number">{{ stats.total_parks }}</div>
+        <div>Скейт-парков</div>
+    </div>
+    <div class="col-md-3 text-center">
+        <div class="stat-number">{{ stats.total_events }}</div>
+        <div>Предстоящих событий</div>
+    </div>
+    <div class="col-md-3 text-center">
+        <div class="stat-number">{{ stats.active_users }}</div>
+        <div>Активных пользователей</div>
+    </div>
+    <div class="col-md-3 text-center">
+        <div class="stat-number">{{ stats.avg_park_rating|floatformat:1 }}</div>
+        <div>Средний рейтинг</div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Ближайшие события -->
+    <div class="col-md-6">
+        <div class="widget">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>🎯 Ближайшие события</h4>
+                <a href="#" class="btn btn-sm btn-outline-primary">Все события →</a>
+            </div>
+            
+            {% for event in upcoming_events %}
+            <div class="card event-card mb-3">
+                <div class="card-body">
+                    <h6 class="card-title">{{ event.title }}</h6>
+                    <p class="card-text small text-muted">
+                        <i class="fas fa-map-marker-alt"></i> {{ event.skatepark.name }}<br>
+                        <i class="fas fa-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}<br>
+                        <i class="fas fa-user"></i> {{ event.organizer.username }}
+                    </p>
+                    <span class="badge bg-{% if event.event_type == 'competition' %}danger{% else %}info{% endif %}">
+                        {{ event.get_event_type_display }}
+                    </span>
+                    <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary float-end">Подробнее</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Популярные парки -->
+    <div class="col-md-6">
+        <div class="widget">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4>⭐ Популярные парки</h4>
+                <a href="#" class="btn btn-sm btn-outline-primary">Все парки →</a>
+            </div>
+            
+            <div class="row">
+                {% for park in popular_parks %}
+                <div class="col-md-6 mb-3">
+                    <div class="card park-card h-100">
+                        {% if park.main_image %}
+                        <img src="{{ park.main_image.url }}" class="card-img-top" alt="{{ park.name }}" style="height: 120px; object-fit: cover;">
+                        {% endif %}
+                        <div class="card-body">
+                            <h6 class="card-title">{{ park.name }}</h6>
+                            <p class="card-text small">
+                                <i class="fas fa-city"></i> {{ park.city }}<br>
+                                <i class="fas fa-star"></i> 
+                                {{ park.avg_rating|default:"-" }}/5 ({{ park.review_count }} отзывов)
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{% url 'skatepark_detail' park.id %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                                {% if user.is_authenticated %}
+                                <i class="far fa-heart favorite-btn {% if park.id in user_favorites %}active{% endif %}" 
+                                   data-park-id="{{ park.id }}"
+                                   onclick="toggleFavorite({{ park.id }})"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Свежие посты -->
+<div class="widget">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>📝 Свежие посты сообщества</h4>
+        <a href="#" class="btn btn-sm btn-outline-primary">Все посты →</a>
+    </div>
+    
+    <div class="row">
+        {% for post in recent_posts %}
+        <div class="col-md-3 mb-3">
+            <div class="card post-card h-100">
+                {% if post.image %}
+                <img src="{{ post.image.url }}" class="card-img-top" alt="{{ post.title }}" style="height: 100px; object-fit: cover;">
+                {% elif post.video_url %}
+                <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 100px;">
+                    <i class="fas fa-video text-white"></i>
+                </div>
+                {% endif %}
+                <div class="card-body">
+                    <h6 class="card-title">{{ post.title|truncatechars:30 }}</h6>
+                    <p class="card-text small">
+                        <i class="fas fa-user"></i> {{ post.author.username }}<br>
+                        <i class="far fa-clock"></i> {{ post.created_at|timesince }} назад
+                    </p>
+                    {% if post.skatepark %}
+                    <span class="badge bg-light text-dark">{{ post.skatepark.name }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

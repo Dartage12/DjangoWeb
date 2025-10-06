@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ park.name }} - SkateConnect{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Основная информация о парке -->
+    <div class="col-md-8">
+        <div class="widget">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h2>{{ park.name }}</h2>
+                    <p class="text-muted">
+                        <i class="fas fa-city"></i> {{ park.city }} • 
+                        <i class="fas fa-star"></i> {{ park.avg_rating|floatformat:1 }}/5 ({{ park.review_count }} отзывов)
+                    </p>
+                </div>
+                {% if user.is_authenticated %}
+                <i class="far fa-heart favorite-btn {% if park.id in user_favorites %}active{% endif %}" 
+                   data-park-id="{{ park.id }}"
+                   onclick="toggleFavorite({{ park.id }})"
+                   style="font-size: 1.5rem;"></i>
+                {% endif %}
+            </div>
+
+            {% if park.main_image %}
+            <img src="{{ park.main_image.url }}" class="img-fluid rounded mb-3" alt="{{ park.name }}">
+            {% endif %}
+
+            <h5>Описание</h5>
+            <p>{{ park.description|linebreaks }}</p>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <h5>📍 Адрес</h5>
+                    <p>{{ park.address }}</p>
+                </div>
+                <div class="col-md-6">
+                    <h5>🌐 Контакты</h5>
+                    {% if park.website %}
+                    <p><a href="{{ park.website }}" target="_blank">Официальный сайт</a></p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Отзывы -->
+        <div class="widget mt-4">
+            <h4>💬 Отзывы</h4>
+            {% if reviews %}
+                {% for review in reviews %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="card-title">{{ review.author.username }}</h6>
+                            <div>
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= review.rating %}
+                                        <i class="fas fa-star text-warning"></i>
+                                    {% else %}
+                                        <i class="far fa-star text-warning"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="card-text">{{ review.text }}</p>
+                        <small class="text-muted">{{ review.created_at|date:"d.m.Y H:i" }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">Пока нет отзывов. Будьте первым!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Боковая панель -->
+    <div class="col-md-4">
+        <!-- Ближайшие события -->
+        {% if upcoming_events %}
+        <div class="widget">
+            <h5>📅 Ближайшие события</h5>
+            {% for event in upcoming_events %}
+            <div class="card mb-2">
+                <div class="card-body py-2">
+                    <h6 class="card-title mb-1">{{ event.title }}</h6>
+                    <p class="card-text small mb-1">
+                        <i class="fas fa-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}
+                    </p>
+                    <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary">Подробнее</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Посты о парке -->
+        {% if park_posts %}
+        <div class="widget mt-4">
+            <h5>📝 Последние посты</h5>
+            {% for post in park_posts %}
+            <div class="card mb-2">
+                <div class="card-body py-2">
+                    <h6 class="card-title mb-1">{{ post.title|truncatewords:5 }}</h6>
+                    <p class="card-text small mb-1">
+                        <i class="fas fa-user"></i> {{ post.author.username }}<br>
+                        <i class="far fa-clock"></i> {{ post.created_at|timesince }} назад
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Статистика -->
+        <div class="widget mt-4">
+            <h5>📊 Статистика</h5>
+            <ul class="list-unstyled">
+                <li><i class="fas fa-calendar"></i> Событий: {{ park.event_set.count }}</li>
+                <li><i class="fas fa-file-alt"></i> Постов: {{ park.post_set.count }}</li>
+                <li><i class="fas fa-star"></i> Рейтинг: {{ park.avg_rating|floatformat:1 }}/5</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

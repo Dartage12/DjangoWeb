@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Поиск - SkateConnect{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Результаты поиска</h2>
+        
+        <!-- Форма поиска -->
+        <form class="d-flex mb-4 search-box" action="{% url 'search' %}" method="get">
+            <input class="form-control me-2" type="search" name="q" placeholder="Поиск парков, событий, постов..." value="{{ query }}">
+            <button class="btn btn-outline-primary" type="submit">Найти</button>
+        </form>
+
+        {% if query %}
+            <!-- Результаты по паркам -->
+            {% if results.parks %}
+            <div class="widget mb-4">
+                <h4>🏁 Скейт-парки ({{ results.parks|length }})</h4>
+                <div class="row">
+                    {% for park in results.parks %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card park-card h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ park.name }}</h5>
+                                <p class="card-text">
+                                    <i class="fas fa-city"></i> {{ park.city }}<br>
+                                    <i class="fas fa-star"></i> 
+                                    {{ park.avg_rating|default:"-" }}/5 ({{ park.review_count }} отзывов)
+                                </p>
+                                <p class="card-text small text-muted">{{ park.description|truncatewords:20 }}</p>
+                                <a href="{% url 'skatepark_detail' park.id %}" class="btn btn-sm btn-primary">Подробнее</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Результаты по событиям -->
+            {% if results.events %}
+            <div class="widget mb-4">
+                <h4>🎯 События ({{ results.events|length }})</h4>
+                {% for event in results.events %}
+                <div class="card event-card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ event.title }}</h5>
+                        <p class="card-text">
+                            <i class="fas fa-map-marker-alt"></i> {{ event.skatepark.name }}<br>
+                            <i class="fas fa-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}<br>
+                            <i class="fas fa-user"></i> {{ event.organizer.username }}
+                        </p>
+                        <span class="badge bg-{% if event.event_type == 'competition' %}danger{% else %}info{% endif %}">
+                            {{ event.get_event_type_display }}
+                        </span>
+                        <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary float-end">Подробнее</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Результаты по постам -->
+            {% if results.posts %}
+            <div class="widget">
+                <h4>📝 Посты ({{ results.posts|length }})</h4>
+                <div class="row">
+                    {% for post in results.posts %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card post-card h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ post.title }}</h6>
+                                <p class="card-text small">
+                                    <i class="fas fa-user"></i> {{ post.author.username }}<br>
+                                    <i class="far fa-clock"></i> {{ post.created_at|timesince }} назад<br>
+                                    {% if post.skatepark %}
+                                    <i class="fas fa-map-pin"></i> {{ post.skatepark.name }}
+                                    {% endif %}
+                                </p>
+                                <p class="card-text">{{ post.content|truncatewords:15 }}</p>
+                                <span class="badge bg-secondary">{{ post.get_post_type_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not results.parks and not results.events and not results.posts %}
+            <div class="alert alert-info">
+                По запросу "{{ query }}" ничего не найдено.
+            </div>
+            {% endif %}
+
+        {% else %}
+            <div class="alert alert-warning">
+                Введите поисковый запрос в поле выше.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
