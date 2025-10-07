@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль {{ profile_user.username }} - SkateConnect{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-4">
+            <!-- Боковая панель профиля -->
+            <div class="widget text-center">
+                <div class="mb-3">
+                    {% if profile_user.userprofile.avatar %}
+                        <img src="{{ profile_user.userprofile.avatar.url }}" class="rounded-circle" width="120" height="120" alt="Аватар">
+                    {% else %}
+                        <div class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;">
+                            <i class="fas fa-user text-white" style="font-size: 3rem;"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <h3>{{ profile_user.username }}</h3>
+                
+                {% if profile_user.role %}
+                    {% if profile_user.role.role_type == 'admin' %}
+                        <span class="badge bg-danger mb-2">👑 Администратор</span>
+                    {% elif profile_user.role.role_type == 'moderator' %}
+                        <span class="badge bg-warning text-dark mb-2">🛡️ Модератор</span>
+                    {% else %}
+                        <span class="badge bg-secondary mb-2">👤 Пользователь</span>
+                    {% endif %}
+                {% endif %}
+                
+                {% if profile_user.userprofile.skill_level %}
+                    <p class="text-muted">
+                        Уровень: {{ profile_user.userprofile.skill_level.name }}
+                    </p>
+                {% endif %}
+                
+                {% if profile_user.userprofile.bio %}
+                    <p class="mt-3">{{ profile_user.userprofile.bio }}</p>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <small class="text-muted">
+                        На сайте с: {{ profile_user.date_joined|date:"d.m.Y" }}
+                    </small>
+                </div>
+                
+                <!-- Кнопки действий для админов -->
+                {% if user.role.role_type == 'admin' and not is_own_profile %}
+                <div class="mt-3">
+                    <a href="{% url 'switch_user' profile_user.id %}" class="btn btn-sm btn-outline-warning">
+                        <i class="fas fa-random"></i> Войти как этот пользователь
+                    </a>
+                </div>
+                {% endif %}
+                
+                {% if is_own_profile %}
+                <div class="mt-3">
+                    <a href="{% url 'my_favorites' %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-heart"></i> Мои избранные парки
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Статистика в боковой панели -->
+            <div class="widget mt-4">
+                <h5>📊 Статистика</h5>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="stat-number" style="font-size: 1.5rem;">{{ user_posts.count }}</div>
+                        <small>Постов</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-number" style="font-size: 1.5rem;">{{ user_reviews.count }}</div>
+                        <small>Отзывов</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-number" style="font-size: 1.5rem;">{{ user_events.count }}</div>
+                        <small>Событий</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <!-- Последние посты -->
+            <div class="widget">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>📝 Последние посты</h5>
+                    {% if is_own_profile %}
+                    <a href="#" class="btn btn-sm btn-outline-primary">Все мои посты →</a>
+                    {% endif %}
+                </div>
+                
+                {% for post in user_posts %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="card-title">{{ post.title }}</h6>
+                                <p class="card-text small text-muted mb-2">
+                                    {{ post.created_at|date:"d.m.Y H:i" }} | 
+                                    <span class="badge bg-secondary">{{ post.get_post_type_display }}</span>
+                                    {% if post.skatepark %}
+                                    | <i class="fas fa-map-marker-alt"></i> {{ post.skatepark.name }}
+                                    {% endif %}
+                                </p>
+                                <p class="card-text mb-2">{{ post.content|truncatewords:30 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="far fa-heart"></i> {{ post.likes_count }} лайков
+                                    </small>
+                                    <a href="#" class="btn btn-sm btn-outline-primary">Читать →</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <i class="fas fa-edit fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">Пользователь еще не публиковал посты.</p>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Последние отзывы -->
+            <div class="widget mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>⭐ Последние отзывы</h5>
+                    {% if is_own_profile %}
+                    <a href="#" class="btn btn-sm btn-outline-primary">Все мои отзывы →</a>
+                    {% endif %}
+                </div>
+                
+                {% for review in user_reviews %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="card-title mb-0">
+                                        <a href="{% url 'skatepark_detail' review.skatepark.id %}" class="text-decoration-none">
+                                            {{ review.skatepark.name }}
+                                        </a>
+                                    </h6>
+                                    <div>
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= review.rating %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-warning"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <p class="card-text small text-muted mb-2">
+                                    <i class="fas fa-map-marker-alt"></i> {{ review.skatepark.city }} | 
+                                    {{ review.created_at|date:"d.m.Y" }}
+                                </p>
+                                <p class="card-text mb-0">{{ review.text }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <i class="fas fa-star fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">Пользователь еще не оставлял отзывы.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Организованные события -->
+            <div class="widget mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>🎯 Организованные события</h5>
+                    {% if is_own_profile %}
+                    <a href="#" class="btn btn-sm btn-outline-primary">Все мои события →</a>
+                    {% endif %}
+                </div>
+                
+                {% for event in user_events %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="card-title">{{ event.title }}</h6>
+                                <p class="card-text small text-muted mb-2">
+                                    <i class="fas fa-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }} | 
+                                    <span class="badge bg-{% if event.event_type == 'competition' %}danger{% else %}info{% endif %}">
+                                        {{ event.get_event_type_display }}
+                                    </span>
+                                    {% if event.skatepark %}
+                                    | <i class="fas fa-map-marker-alt"></i> {{ event.skatepark.name }}
+                                    {% endif %}
+                                </p>
+                                <p class="card-text mb-2">{{ event.description|truncatewords:20 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-users"></i> {{ event.participants.count }} участников
+                                    </small>
+                                    <a href="{% url 'event_detail' event.id %}" class="btn btn-sm btn-outline-primary">Подробнее →</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <i class="fas fa-calendar fa-2x text-muted mb-2"></i>
+                    <p class="text-muted mb-0">Пользователь еще не организовывал события.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

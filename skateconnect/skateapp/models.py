@@ -225,3 +225,28 @@ class FavoritePark(models.Model):
     
     def __str__(self):
         return f"{self.user.username} - {self.skatepark.name}"
+
+class UserRole(models.Model):
+    """Расширенная модель ролей пользователей"""
+    ROLE_CHOICES = [
+        ('user', 'Обычный пользователь'),
+        ('moderator', 'Модератор'),
+        ('admin', 'Администратор'),
+    ]
+    
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='role')
+    role_type = models.CharField(max_length=20, choices=ROLE_CHOICES, default='user')
+    permissions_granted = models.DateTimeField(null=True, blank=True)
+    
+    class Meta:
+        verbose_name = "Роль пользователя"
+        verbose_name_plural = "Роли пользователей"
+    
+    def __str__(self):
+        return f"{self.user.username} - {self.get_role_type_display()}"
+    
+    def is_moderator(self):
+        return self.role_type in ['moderator', 'admin']
+    
+    def is_admin(self):
+        return self.role_type == 'admin'

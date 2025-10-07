@@ -40,6 +40,15 @@ class Command(BaseCommand):
                 bio=f'Привет! Я {user.username}, люблю кататься на скейте!'
             )
 
+        # СОЗДАНИЕ РОЛЕЙ ПОЛЬЗОВАТЕЛЕЙ - ДОБАВЬ ЭТОТ БЛОК
+        from skateapp.models import UserRole
+        
+        # Назначаем роли
+        UserRole.objects.create(user=users[0], role_type='admin')  # Первый пользователь - админ
+        UserRole.objects.create(user=users[1], role_type='moderator')  # Второй - модератор
+        for user in users[2:]:
+            UserRole.objects.create(user=user, role_type='user')  # Остальные - обычные
+
         # Создание скейт-парков
         parks_data = [
             {'name': 'Сквер Громова', 'city': 'Москва'},
@@ -101,16 +110,12 @@ class Command(BaseCommand):
             )
 
         # Создание отзывов - ИСПРАВЛЕННАЯ ЧАСТЬ
-        # Для каждого парка создаем отзывы от РАЗНЫХ пользователей
         for park in parks:
-            # Берем случайных пользователей для этого парка
             available_users = users.copy()
             num_reviews = random.randint(2, min(5, len(available_users)))
-            
             review_users = random.sample(available_users, num_reviews)
             
             for user in review_users:
-                # Проверяем, не оставлял ли уже этот пользователь отзыв на этот парк
                 if not Review.objects.filter(skatepark=park, author=user).exists():
                     Review.objects.create(
                         skatepark=park,
@@ -134,3 +139,4 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS('✅ База данных успешно наполнена тестовыми данными!'))
         self.stdout.write(self.style.SUCCESS(f'📊 Создано: {len(users)} пользователей, {len(parks)} парков, {Event.objects.count()} событий, {Post.objects.count()} постов'))
+        self.stdout.write(self.style.SUCCESS('👥 Роли пользователей: 1 админ, 1 модератор, 8 обычных пользователей'))

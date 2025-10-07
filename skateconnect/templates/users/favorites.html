@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои избранные парки - SkateConnect{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>❤️ Мои избранные парки</h1>
+                <div>
+                    <span class="badge bg-primary me-2">{{ favorite_parks.count }} парков</span>
+                    <a href="{% url 'home' %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus"></i> Найти еще парки
+                    </a>
+                </div>
+            </div>
+            
+            {% if favorite_parks %}
+            <div class="row">
+                {% for favorite in favorite_parks %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card park-card h-100">
+                        {% if favorite.skatepark.main_image %}
+                        <img src="{{ favorite.skatepark.main_image.url }}" class="card-img-top" alt="{{ favorite.skatepark.name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            <i class="fas fa-map-marker-alt fa-3x text-muted"></i>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ favorite.skatepark.name }}</h5>
+                            <p class="card-text">
+                                <i class="fas fa-city text-muted"></i> {{ favorite.skatepark.city }}<br>
+                                <i class="fas fa-star text-warning"></i> 
+                                {{ favorite.skatepark.rating|default:"0.0" }}/5
+                                {% if favorite.skatepark.review_count %}
+                                <small class="text-muted">({{ favorite.skatepark.review_count }} отзывов)</small>
+                                {% endif %}
+                            </p>
+                            
+                            <p class="card-text text-muted small flex-grow-1">
+                                {{ favorite.skatepark.description|truncatewords:25 }}
+                            </p>
+                            
+                            <div class="d-flex justify-content-between align-items-center mt-auto">
+                                <a href="{% url 'skatepark_detail' favorite.skatepark.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-info-circle"></i> Подробнее
+                                </a>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">Добавлен</small>
+                                    <small class="text-muted">{{ favorite.added_at|date:"d.m.Y" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card-footer bg-transparent">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    {% if favorite.skatepark.is_featured %}
+                                    <span class="badge bg-success">Рекомендуемый</span>
+                                    {% endif %}
+                                    {% if favorite.skatepark.is_active %}
+                                    <span class="badge bg-info">Активный</span>
+                                    {% endif %}
+                                </div>
+                                <i class="fas fa-heart text-danger favorite-btn active" 
+                                   data-park-id="{{ favorite.skatepark.id }}"
+                                   onclick="toggleFavorite({{ favorite.skatepark.id }})"
+                                   style="cursor: pointer;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Статистика избранного -->
+            <div class="row mt-4">
+                <div class="col-md-3 text-center">
+                    <div class="widget">
+                        <div class="stat-number">{{ favorite_parks.count }}</div>
+                        <div>Всего парков</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="widget">
+                        <div class="stat-number">
+                            {{ favorite_parks|dictsort:"skatepark.city"|slice:":1"|length }}
+                        </div>
+                        <div>Городов</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="widget">
+                        <div class="stat-number">
+                            {% widthratio favorite_parks.count 10 100 %}%
+                        </div>
+                        <div>От всех парков</div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="widget">
+                        <div class="stat-number">
+                            {% with last_favorite=favorite_parks|dictsortreversed:"added_at"|first %}
+                                {{ last_favorite.added_at|timesince }}
+                            {% endwith %}
+                        </div>
+                        <div>Последнее добавление</div>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Состояние пустого списка -->
+            <div class="text-center py-5">
+                <div class="empty-state">
+                    <i class="fas fa-heart-broken fa-4x text-muted mb-4"></i>
+                    <h3 class="text-muted mb-3">У вас пока нет избранных парков</h3>
+                    <p class="text-muted mb-4">
+                        Находите интересные скейт-парки и добавляйте их в избранное,<br>
+                        нажимая на значок ❤️ на карточках парков
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'home' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-search"></i> Найти парки
+                        </a>
+                        <a href="{% url 'search' %}?q=Москва" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-map-marker-alt"></i> Популярные парки
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Навигация -->
+            <div class="mt-5 text-center">
+                <div class="btn-group">
+                    <a href="{% url 'user_profile' user.username %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-user"></i> Мой профиль
+                    </a>
+                    <a href="{% url 'home' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-home"></i> На главную
+                    </a>
+                    {% if user.role.role_type == 'admin' or user.role.role_type == 'moderator' %}
+                    <a href="{% url 'content_moderation' %}" class="btn btn-outline-warning">
+                        <i class="fas fa-shield-alt"></i> Модерация
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.empty-state {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.park-card {
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.park-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    border-color: #007bff;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.favorite-btn {
+    transition: all 0.3s ease;
+}
+
+.favorite-btn:hover {
+    transform: scale(1.2);
+}
+</style>
+{% endblock %}

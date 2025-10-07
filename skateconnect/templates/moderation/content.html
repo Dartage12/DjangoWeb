@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Модерация контента - SkateConnect{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1>🛡️ Модерация контента</h1>
+                <div class="stats-badge">
+                    <span class="badge bg-primary">Постов: {{ posts.count }}</span>
+                    <span class="badge bg-info">Отзывов: {{ reviews_count }}</span>
+                    <span class="badge bg-success">Событий: {{ events_count }}</span>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <h5>Ваши права модератора:</h5>
+                <ul class="mb-0">
+                    <li>Удаление любых постов и отзывов</li>
+                    <li>Просмотр всей активности пользователей</li>
+                    <li>Доступ к этой панели модерации</li>
+                </ul>
+            </div>
+
+            <!-- Список постов для модерации -->
+            <div class="widget">
+                <h4>📝 Последние посты</h4>
+                {% for post in posts %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h5 class="card-title">{{ post.title }}</h5>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        Автор: {{ post.author.username }} | 
+                                        {{ post.created_at|date:"d.m.Y H:i" }} | 
+                                        Тип: {{ post.get_post_type_display }}
+                                    </small>
+                                </p>
+                                <p class="card-text">{{ post.content|truncatewords:30 }}</p>
+                            </div>
+                            <div class="btn-group">
+                                <a href="{% url 'delete_post' post.pk %}" class="btn btn-sm btn-outline-danger" 
+                                   onclick="return confirm('Удалить этот пост?')">
+                                    <i class="fas fa-trash"></i> Удалить
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted">Нет постов для модерации.</p>
+                {% endfor %}
+            </div>
+
+            <div class="mt-4">
+                <a href="{% url 'home' %}" class="btn btn-primary">
+                    <i class="fas fa-arrow-left"></i> На главную
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

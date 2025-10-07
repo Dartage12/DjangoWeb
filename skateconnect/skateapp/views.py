@@ -4,8 +4,16 @@ from django.utils import timezone
 from django.http import JsonResponse, Http404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from datetime import timedelta
 from .models import *
+from django.views.generic import ListView
+from django.contrib.auth import logout
+from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_protect
+from django.contrib.auth import login, authenticate
+from django.contrib.auth.views import LoginView
+from .forms import CustomLoginForm
 
 def home(request):
     """Главная страница с виджетами"""
@@ -205,3 +213,151 @@ def leave_event(request, event_id):
         return redirect('event_detail', pk=event_id)
     
     return redirect('event_detail', pk=event_id)
+
+# Импортируем миксины после определения базовых функций
+from .mixins import ModeratorRequiredMixin, AdminRequiredMixin
+
+class ContentModerationView(ModeratorRequiredMixin, ListView):
+    """Страница модерации контента - только для модераторов и админов"""
+    template_name = 'moderation/content.html'
+    model = Post
+    context_object_name = 'posts'
+    
+    def get_queryset(self):
+        return Post.objects.all().order_by('-created_at')[:50]
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['reviews_count'] = Review.objects.count()
+        context['events_count'] = Event.objects.count()
+        return context
+
+class UserManagementView(AdminRequiredMixin, ListView):
+    """Страница управления пользователями - только для админов"""
+    template_name = 'admin/users.html'
+    model = User
+    context_object_name = 'users'
+    
+    def get_queryset(self):
+        return User.objects.all().select_related('role').order_by('-date_joined')
+
+@login_required
+def delete_post(request, pk):
+    """Удаление поста с проверкой прав"""
+    post = get_object_or_404(Post, pk=pk)
+    
+    # Проверка прав: можно удалять только свои посты или быть модератором
+    can_delete = (
+        request.user == post.author or 
+        (hasattr(request.user, 'role') and request.user.role.is_moderator())
+    )
+    
+    if not can_delete:
+        messages.error(request, "У вас нет прав для удаления этого поста")
+        return redirect('home')
+    
+    if request.method == 'POST':
+        post_title = post.title
+        post.delete()
+        messages.success(request, f'Пост "{post_title}" удален')
+        return redirect('home')
+    
+    return render(request, 'posts/delete_confirm.html', {'post': post})
+
+@login_required
+def delete_review(request, review_id):
+    """Удаление отзыва с проверкой прав"""
+    review = get_object_or_404(Review, pk=review_id)
+    
+    # Проверка прав: можно удалять только свои отзывы или быть модератором
+    can_delete = (
+        request.user == review.author or 
+        (hasattr(request.user, 'role') and request.user.role.is_moderator())
+    )
+    
+    if not can_delete:
+        messages.error(request, "У вас нет прав для удаления этого отзыва")
+        return redirect('skatepark_detail', pk=review.skatepark.id)
+    
+    park_id = review.skatepark.id
+    review.delete()
+    messages.success(request, 'Отзыв удален')
+    return redirect('skatepark_detail', pk=park_id)
+
+def switch_user(request, user_id):
+    """Переключение между пользователями (только для админов)"""
+    if not (request.user.is_authenticated and hasattr(request.user, 'role') and request.user.role.is_admin()):
+        raise PermissionDenied("Требуются права администратора")
+    
+    target_user = get_object_or_404(User, id=user_id)
+    
+    # Сохраняем оригинального пользователя в сессии
+    if 'original_user_id' not in request.session:
+        request.session['original_user_id'] = request.user.id
+    
+    # Логинимся под целевым пользователем
+    login(request, target_user, backend='django.contrib.auth.backends.ModelBackend')
+    
+    messages.success(request, f'Вы вошли как {target_user.username}')
+    return redirect('home')
+
+def switch_back(request):
+    """Возврат к оригинальному пользователю"""
+    original_user_id = request.session.get('original_user_id')
+    if not original_user_id:
+        messages.error(request, 'Не найден оригинальный пользователь')
+        return redirect('home')
+    
+    original_user = get_object_or_404(User, id=original_user_id)
+    login(request, original_user, backend='django.contrib.auth.backends.ModelBackend')
+    
+    # Очищаем сессию
+    if 'original_user_id' in request.session:
+        del request.session['original_user_id']
+    
+    messages.success(request, f'Вы вернулись к пользователю {original_user.username}')
+    return redirect('home')
+
+def user_profile(request, username):
+    """Страница профиля пользователя"""
+    profile_user = get_object_or_404(User, username=username)
+    user_posts = Post.objects.filter(author=profile_user).order_by('-created_at')[:10]
+    user_reviews = Review.objects.filter(author=profile_user).order_by('-created_at')[:10]
+    user_events = Event.objects.filter(organizer=profile_user).order_by('-start_date')[:10]
+    
+    context = {
+        'profile_user': profile_user,
+        'user_posts': user_posts,
+        'user_reviews': user_reviews,
+        'user_events': user_events,
+        'is_own_profile': request.user == profile_user,
+    }
+    
+    return render(request, 'users/profile.html', context)
+
+@login_required
+def my_favorites(request):
+    """Страница избранных парков пользователя"""
+    favorite_parks = FavoritePark.objects.filter(user=request.user).select_related('skatepark')
+    
+    return render(request, 'users/favorites.html', {
+        'favorite_parks': favorite_parks
+    })
+
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+
+def simple_logout(request):
+    """Простой выход - разрешаем GET запросы"""
+    logout(request)
+    return redirect('home')
+
+class CustomLoginView(LoginView):
+    template_name = 'registration/login.html'
+    authentication_form = CustomLoginForm
+    
+    def form_valid(self, form):
+        """Дополнительная логика после успешного входа"""
+        response = super().form_valid(form)
+        messages.success(self.request, f'Добро пожаловать, {self.request.user.username}!')
+        return response

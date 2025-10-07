@@ -187,5 +187,29 @@ class SkillLevelAdmin(admin.ModelAdmin):
     def description_short(self, obj):
         return obj.description[:50] + "..." if len(obj.description) > 50 else obj.description
 
+@admin.register(UserRole)
+class UserRoleAdmin(admin.ModelAdmin):
+    list_display = ['user', 'role_type', 'permissions_granted']
+    list_filter = ['role_type', 'permissions_granted']
+    list_editable = ['role_type']
+    search_fields = ['user__username', 'user__email']
+    raw_id_fields = ['user']
+    actions = ['make_moderator', 'make_user', 'make_admin']
+    
+    @admin.action(description="Назначить модераторами")
+    def make_moderator(self, request, queryset):
+        updated = queryset.update(role_type='moderator', permissions_granted=timezone.now())
+        self.message_user(request, f"{updated} пользователей назначены модераторами")
+    
+    @admin.action(description="Назначить обычными пользователями")
+    def make_user(self, request, queryset):
+        updated = queryset.update(role_type='user', permissions_granted=None)
+        self.message_user(request, f"{updated} пользователей назначены обычными пользователями")
+    
+    @admin.action(description="Назначить администраторами")
+    def make_admin(self, request, queryset):
+        updated = queryset.update(role_type='admin', permissions_granted=timezone.now())
+        self.message_user(request, f"{updated} пользователей назначены администраторами")
+
 admin.site.unregister(User)
 admin.site.register(User, UserAdmin)

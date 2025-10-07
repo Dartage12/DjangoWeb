@@ -1,0 +1,22 @@
+{% if user.is_authenticated and user.role %}
+<div class="user-role-badge me-2">
+    {% if user.role.role_type == 'admin' %}
+        <span class="badge bg-danger" title="Полные права доступа">
+            <i class="fas fa-crown"></i> Администратор
+        </span>
+        {% if request.session.original_user_id %}
+        <span class="badge bg-warning text-dark ms-1" title="Вы вошли под другим пользователем">
+            <i class="fas fa-user-secret"></i> Режим переключения
+        </span>
+        {% endif %}
+    {% elif user.role.role_type == 'moderator' %}
+        <span class="badge bg-warning text-dark" title="Может модерировать контент">
+            <i class="fas fa-shield-alt"></i> Модератор
+        </span>
+    {% else %}
+        <span class="badge bg-secondary" title="Обычный пользователь">
+            <i class="fas fa-user"></i> Пользователь
+        </span>
+    {% endif %}
+</div>
+{% endif %}
